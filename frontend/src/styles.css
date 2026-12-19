@@ -1049,6 +1049,10 @@ textarea {
   vertical-align: middle;
 }
 
+.data-table td.mono {
+  white-space: nowrap;
+}
+
 .row-selected {
   background: rgba(16, 185, 129, 0.08);
 }

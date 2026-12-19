@@ -215,8 +215,13 @@ def run_traffic_simulation(req: TrafficSimRequest) -> TrafficSimResponse:
 
         if req.provider_fault_rate > 0 and rng.random() < req.provider_fault_rate:
             fault_type: FaultMode = "rate_limit_429" if rng.random() < 0.65 else "region_outage_503"
-            # Fault either the top provider or a random primary cloud
-            faulted_ep = rng.choice(all_ep_ids)
+            # Inject fault on the current primary routed cluster/cloud so circuit-breaker failover is exercised
+            if req.policy == "quality_first":
+                faulted_ep = rng.choice(["claude-sonnet-4", "gpt-4o-foundry"])
+            elif req.policy == "latency_sla":
+                faulted_ep = rng.choice(["deepseek-r1-distill-14b-edge", "gemini-2.5-flash", "qwen3-32b-vllm"])
+            else:
+                faulted_ep = rng.choice(["qwen3-32b-vllm", "deepseek-r1-distill-14b-edge", "llama-3.3-70b-fp8-vllm", "gemini-2.5-flash"])
             faults[faulted_ep] = fault_type
             # Single-provider baselines experience transient fault at provider_fault_rate
             frontier_faulted = True

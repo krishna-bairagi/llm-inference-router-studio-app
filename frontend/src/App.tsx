@@ -179,17 +179,26 @@ export default function App() {
   }, []);
 
   const handleSelectPreset = (preset: PromptPreset) => {
+    const enableCacheForPreset = preset.id.startsWith("cache-") ? true : cacheEnabled;
     setPrompt(preset.prompt);
     setPolicy(preset.recommended_policy);
-    void executeRoute({ prompt: preset.prompt, policy: preset.recommended_policy });
+    setCacheEnabled(enableCacheForPreset);
+    void executeRoute({
+      prompt: preset.prompt,
+      policy: preset.recommended_policy,
+      cacheEnabled: enableCacheForPreset,
+    });
   };
 
   const handleCycleFault = (endpointId: string) => {
     const current: FaultMode = faults[endpointId] || "healthy";
     const nextMode = FAULT_CYCLE[current];
     const nextFaults: Record<string, FaultMode> = { ...faults, [endpointId]: nextMode };
+    const hasAnyFault = Object.values(nextFaults).some((f) => f !== "healthy");
+    const nextCacheEnabled = hasAnyFault ? false : cacheEnabled;
     setFaults(nextFaults);
-    void executeRoute({ faults: nextFaults });
+    setCacheEnabled(nextCacheEnabled);
+    void executeRoute({ faults: nextFaults, cacheEnabled: nextCacheEnabled });
   };
 
   const handleSetFaultPreset = (mode: "clear" | "frontier_outage") => {
@@ -200,8 +209,10 @@ export default function App() {
             "claude-sonnet-4": "region_outage_503",
             "gpt-4o-foundry": "rate_limit_429",
           };
+    const nextCacheEnabled = mode === "clear";
     setFaults(nextFaults);
-    void executeRoute({ faults: nextFaults });
+    setCacheEnabled(nextCacheEnabled);
+    void executeRoute({ faults: nextFaults, cacheEnabled: nextCacheEnabled });
   };
 
   const handleResetCache = async () => {
